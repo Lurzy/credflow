@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CredFlow: проверка API</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1c2530;
+    --muted: #5b6b7c;
+    --line: #d7dee6;
+    --accent: #1f6feb;
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --ok: #157347;
+    --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 28px 20px 56px; }
+  header h1 { margin: 0 0 6px; font-size: 23px; }
+  header p { margin: 0 0 8px; color: var(--muted); }
+  header code { background: #eaeef2; padding: 1px 5px; border-radius: 4px; }
+  .back { color: var(--accent); text-decoration: none; font-size: 14px; }
+  .endpoint {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 18px 0 0;
+  }
+  .endpoint h2 { margin: 0 0 4px; font-size: 15px; font-family: Consolas, monospace; }
+  .endpoint h2 .method {
+    display: inline-block;
+    min-width: 58px;
+    margin-right: 8px;
+    padding: 1px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: #fff;
+    background: #475467;
+    text-align: center;
+  }
+  .endpoint h2 .method.post { background: #7a4d00; }
+  .endpoint .desc { margin: 0 0 10px; color: var(--muted); font-size: 13px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: flex-end; margin-bottom: 10px; }
+  .row label { display: block; font-size: 12px; color: var(--muted); }
+  .row input, .row textarea {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+    background: #fff;
+    color: var(--ink);
+  }
+  .row input { width: 200px; }
+  .grow { flex: 1 1 320px; }
+  textarea { min-height: 150px; resize: vertical; font-family: Consolas, monospace; font-size: 12.5px; }
+  .btn {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font: 600 14px/1 "Segoe UI", Arial, sans-serif;
+    cursor: pointer;
+  }
+  .btn:hover { background: #1559c0; }
+  .out {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: #f2f5f8;
+    border: 1px solid var(--line);
+    font: 12.5px/1.5 Consolas, monospace;
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 44px;
+    max-height: 340px;
+    overflow: auto;
+  }
+  .out[data-state="ok"] { border-color: #b7dfc4; background: #f2faf5; }
+  .out[data-state="bad"] { border-color: #f2b8b5; background: #fdf3f2; color: var(--bad); }
+  .hint { color: var(--muted); font-size: 13px; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Проверка API</h1>
+    <p>Каждая кнопка отправляет настоящий запрос к сервису и показывает код ответа,
+       время выполнения и тело. Бэкенду нужны те же запросы, что и здесь.</p>
+    <a class="back" href="/">Вернуться к форме</a>
+  </header>
+
+  <section class="endpoint">
+    <h2><span class="method">GET</span>/api/health</h2>
+    <p class="desc">Проверка живости сервиса и версии.</p>
+    <div class="row"><button class="btn" id="run-health">Выполнить</button></div>
+    <pre class="out" id="out-health">Здесь появится ответ</pre>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method">GET</span>/api/products</h2>
+    <p class="desc">Каталог продуктов с постоянными uid. Бэкенд может забрать их заранее.</p>
+    <div class="row"><button class="btn" id="run-products">Выполнить</button></div>
+    <pre class="out" id="out-products">Здесь появится ответ</pre>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method">POST</span>/api/checks</h2>
+    <p class="desc">Создать проверку. Тело запроса можно поправить перед отправкой.</p>
+    <div class="row grow">
+      <label for="body-checks">Тело запроса, JSON</label>
+      <textarea id="body-checks">{
+  "client": {
+    "full_name": "Иванов Иван Иванович",
+    "inn": "7707083893",
+    "birth_date": "1990-05-17"
+  },
+  "loan": {
+    "salary": "25000",
+    "amount": "300000",
+    "term_months": 6
+  },
+  "mock_fns": {
+    "is_ip": false,
+    "is_sz": false,
+    "credit_history": "good",
+    "monthly_payments": "0"
+  }
+}</textarea>
+    </div>
+    <div class="row"><button class="btn" id="run-create">Выполнить</button></div>
+    <pre class="out" id="out-create">Здесь появится ответ</pre>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method">GET</span>/api/checks</h2>
+    <p class="desc">Список проверок. Параметры limit (1 - 100) и offset.</p>
+    <div class="row">
+      <label>limit<input id="list-limit" value="10"></label>
+      <label>offset<input id="list-offset" value="0"></label>
+      <button class="btn" id="run-list">Выполнить</button>
+    </div>
+    <pre class="out" id="out-list">Здесь появится ответ</pre>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method">GET</span>/api/checks/{uid}</h2>
+    <p class="desc">Одна проверка по uid: вход, ответ ФНС, ПДН и решения.</p>
+    <div class="row">
+      <label class="grow">uid проверки<input id="one-uid" placeholder="32 символа, например 7999f7eeacfc4ba7b2faa2bb409bb012"></label>
+      <button class="btn" id="run-one">Выполнить</button>
+    </div>
+    <pre class="out" id="out-one">Здесь появится ответ</pre>
+    <p class="hint">uid можно взять из ответа на создание проверки или в истории на главной странице.</p>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method">GET</span>/api/stats</h2>
+    <p class="desc">Сводка: сколько проверок всего, по диапазонам ПДН и по решениям.</p>
+    <div class="row"><button class="btn" id="run-stats">Выполнить</button></div>
+    <pre class="out" id="out-stats">Здесь появится ответ</pre>
+  </section>
+
+  <section class="endpoint">
+    <h2><span class="method post">POST</span>/{uid}/select</h2>
+    <p class="desc">Отметить выбранное решение. Это обычная форма: сервис отвечает
+       редиректом на страницу проверки, поэтому запрос открывается в новой вкладке.</p>
+    <form method="post" id="form-select" target="_blank">
+      <div class="row">
+        <label class="grow">uid проверки<input name="check_uid" id="select-check" placeholder="uid проверки"></label>
+        <label class="grow">uid решения<input name="decision_uid" id="select-decision" placeholder="uid решения"></label>
+        <button class="btn" type="submit">Выполнить</button>
+      </div>
+    </form>
+    <p class="hint">Оба uid приходят в ответе на создание проверки: uid проверки в поле uid,
+       uid решения в списке decisions.</p>
+  </section>
+</div>
+
+<script>
+  function show(element, text, ok) {
+    element.textContent = text;
+    element.dataset.state = ok ? 'ok' : 'bad';
+  }
+
+  async function call(method, url, body, out) {
+    const started = performance.now();
+    show(out, 'Запрос...', true);
+    const options = { method: method, headers: {} };
+    if (body !== undefined) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = body;
+    }
+    try {
+      const response = await fetch(url, options);
+      const elapsed = Math.round(performance.now() - started);
+      const text = await response.text();
+      let pretty = text;
+      try { pretty = JSON.stringify(JSON.parse(text), null, 2); } catch (error) { /* не JSON */ }
+      const head = response.status + ' ' + response.statusText + '   ' + elapsed + ' мс';
+      show(out, head + '\n\n' + pretty, response.ok);
+    } catch (error) {
+      show(out, 'Ошибка запроса: ' + error, false);
+    }
+  }
+
+  const $ = (id) => document.getElementById(id);
+
+  $('run-health').addEventListener('click', () => call('GET', '/api/health', undefined, $('out-health')));
+  $('run-products').addEventListener('click', () => call('GET', '/api/products', undefined, $('out-products')));
+  $('run-stats').addEventListener('click', () => call('GET', '/api/stats', undefined, $('out-stats')));
+
+  $('run-create').addEventListener('click', () => {
+    const out = $('out-create');
+    let body;
+    try {
+      JSON.parse($('body-checks').value);
+      body = $('body-checks').value;
+    } catch (error) {
+      show(out, 'Тело запроса не разобрано как JSON: ' + error.message, false);
+      return;
+    }
+    call('POST', '/api/checks', body, out);
+  });
+
+  $('run-list').addEventListener('click', () => {
+    const limit = encodeURIComponent($('list-limit').value);
+    const offset = encodeURIComponent($('list-offset').value);
+    call('GET', '/api/checks?limit=' + limit + '&offset=' + offset, undefined, $('out-list'));
+  });
+
+  $('run-one').addEventListener('click', () => {
+    const uid = $('one-uid').value.trim();
+    if (!uid) {
+      show($('out-one'), 'Сначала введите uid проверки', false);
+      return;
+    }
+    call('GET', '/api/checks/' + encodeURIComponent(uid), undefined, $('out-one'));
+  });
+
+  $('form-select').addEventListener('submit', (event) => {
+    const checkUid = $('select-check').value.trim();
+    const decisionUid = $('select-decision').value.trim();
+    if (!checkUid || !decisionUid) {
+      event.preventDefault();
+      window.alert('Нужны оба uid: проверки и решения');
+      return;
+    }
+    event.target.action = '/' + encodeURIComponent(checkUid) + '/select';
+  });
+</script>
+</body>
+</html>

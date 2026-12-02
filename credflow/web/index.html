@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CredFlow: подбор решения</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1c2530;
+    --muted: #5b6b7c;
+    --line: #d7dee6;
+    --accent: #1f6feb;
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --ok: #157347;
+    --warn: #a15c00;
+    --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 56px; }
+  header h1 { margin: 0 0 6px; font-size: 24px; }
+  header p { margin: 0 0 14px; color: var(--muted); }
+  .actions { display: flex; gap: 10px; flex-wrap: wrap; margin: 0 0 18px; }
+  form { margin: 0; }
+  fieldset {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    margin: 0 0 18px;
+    padding: 16px 18px 18px;
+  }
+  legend { padding: 0 6px; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); }
+  label span { display: block; margin-bottom: 4px; }
+  input[type="text"], input[type="date"], input[type="number"], select {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    font: inherit;
+    color: var(--ink);
+    background: #fff;
+  }
+  .checks { display: flex; gap: 22px; margin: 4px 0 12px; flex-wrap: wrap; }
+  .checks label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink); }
+  .checks input { width: 18px; height: 18px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .btn, button {
+    display: inline-block;
+    padding: 11px 22px;
+    border: 0;
+    border-radius: 9px;
+    background: var(--accent);
+    color: #fff;
+    font: 600 15px/1 "Segoe UI", Arial, sans-serif;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .btn:hover, button:hover { background: #1559c0; }
+  .btn.secondary {
+    background: #fff;
+    color: var(--ink);
+    border: 1px solid var(--line);
+  }
+  .btn.secondary:hover { background: #eef2f6; }
+  .errors {
+    border: 1px solid #f2b8b5;
+    background: #fdf3f2;
+    color: var(--bad);
+    border-radius: 9px;
+    padding: 12px 16px;
+    margin: 0 0 18px;
+  }
+  .errors ul { margin: 6px 0 0; padding-left: 20px; }
+  .examples { font-size: 13px; color: var(--muted); margin: 22px 0 0; }
+  .examples code { background: #eaeef2; padding: 1px 5px; border-radius: 4px; }
+
+  dialog {
+    width: min(760px, 92vw);
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    box-shadow: 0 18px 50px rgba(16, 24, 40, 0.24);
+    color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(16, 24, 40, 0.45); }
+  .dialog-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dialog-head h2 { margin: 0; font-size: 17px; }
+  .dialog-head button { padding: 8px 14px; font-size: 14px; }
+  .dialog-body { padding: 4px 18px 18px; max-height: 60vh; overflow: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 9px 8px; text-align: left; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
+  td code { background: #eaeef2; padding: 1px 5px; border-radius: 4px; word-break: break-all; }
+  td a { color: var(--accent); text-decoration: none; white-space: nowrap; }
+  td a:hover { text-decoration: underline; }
+  .empty { color: var(--muted); padding: 18px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>CredFlow: подбор решения по заявке</h1>
+    <p>Сервис принимает данные от 1С, запрашивает сведения в ФНС, считает долговую
+       нагрузку и возвращает подобранные продукты.</p>
+    <div class="actions">
+      <a class="btn secondary" href="/api">Проверить API</a>
+      <button class="btn secondary" type="button" id="open-history">История проверок</button>
+    </div>
+  </header>
+
+  {{ERRORS}}
+
+  <form method="post" action="/check" novalidate>
+    <fieldset>
+      <legend>Данные от 1С</legend>
+      <div class="grid">
+        <label><span>ФИО клиента</span>
+          <input type="text" name="full_name" value="{{FULL_NAME}}" placeholder="Иванов Иван Иванович"></label>
+        <label><span>ИНН</span>
+          <input type="text" name="inn" value="{{INN}}" placeholder="7707083893" inputmode="numeric"></label>
+        <label><span>Дата рождения</span>
+          <input type="date" name="birth_date" value="{{BIRTH_DATE}}"></label>
+        <label><span>Доход в месяц, руб.</span>
+          <input type="text" name="salary" value="{{SALARY}}" placeholder="85000"></label>
+        <label><span>Запрашиваемая сумма, руб.</span>
+          <input type="text" name="amount" value="{{AMOUNT}}" placeholder="300000"></label>
+        <label><span>Срок займа, месяцев</span>
+          <input type="number" name="term_months" min="1" max="36" value="{{TERM}}"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Заглушка ФНС и БКИ</legend>
+      <p class="hint">В рабочем контуре эти поля приходят из ФНС и бюро кредитных
+         историй. Здесь их выставляет форма, чтобы прогнать нужный сценарий.</p>
+      <div class="checks">
+        <label><input type="checkbox" name="is_ip" {{IS_IP_CHECKED}}> Клиент является ИП</label>
+        <label><input type="checkbox" name="is_sz" {{IS_SZ_CHECKED}}> Клиент является самозанятым</label>
+      </div>
+      <div class="grid">
+        <label><span>Кредитная история</span>
+          <select name="credit_history">{{HISTORY_OPTIONS}}</select></label>
+        <label><span>Текущие платежи по кредитам, руб. в месяц</span>
+          <input type="text" name="monthly_payments" value="{{PAYMENTS}}" placeholder="0"></label>
+      </div>
+    </fieldset>
+
+    <button type="submit">Рассчитать решение</button>
+  </form>
+
+  <p class="examples">
+    Быстрые сценарии: низкий ПДН <code>доход 85 000, сумма 300 000, срок 12</code>,
+    средний <code>доход 40 000, сумма 300 000, срок 12</code>,
+    высокий <code>доход 25 000, сумма 300 000, срок 6</code>.
+    Для проверки правил ФНС поставьте галочку ИП или самозанятого.
+  </p>
+</div>
+
+<dialog id="history">
+  <div class="dialog-head">
+    <h2>История проверок</h2>
+    <button class="btn secondary" type="button" id="close-history">Закрыть</button>
+  </div>
+  <div class="dialog-body" id="history-body">
+    <p class="empty">Загрузка...</p>
+  </div>
+</dialog>
+
+<script>
+  const dialog = document.getElementById('history');
+  const body = document.getElementById('history-body');
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (ch) => (
+      { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+    ));
+  }
+
+  function formatTime(value) {
+    return String(value).replace('T', ' ').slice(0, 19);
+  }
+
+  function render(items) {
+    if (!items.length) {
+      body.innerHTML = '<p class="empty">Проверок пока нет. Посчитайте первое решение, и оно появится здесь.</p>';
+      return;
+    }
+    const rows = items.map((item) => (
+      '<tr>' +
+        '<td><code>' + escapeHtml(item.uid) + '</code></td>' +
+        '<td>' + escapeHtml(formatTime(item.created_at)) + '</td>' +
+        '<td><a href="/' + encodeURIComponent(item.uid) + '">перейти</a></td>' +
+      '</tr>'
+    )).join('');
+    body.innerHTML =
+      '<table><thead><tr><th>uid проверки</th><th>время проверки</th><th></th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table>';
+  }
+
+  async function loadHistory() {
+    body.innerHTML = '<p class="empty">Загрузка...</p>';
+    try {
+      const response = await fetch('/api/checks?limit=100');
+      if (!response.ok) {
+        throw new Error('код ' + response.status);
+      }
+      const data = await response.json();
+      render(data.items || []);
+    } catch (error) {
+      body.innerHTML = '<p class="empty">Не удалось загрузить историю: ' + escapeHtml(error.message) + '</p>';
+    }
+  }
+
+  document.getElementById('open-history').addEventListener('click', () => {
+    dialog.showModal();
+    loadHistory();
+  });
+
+  document.getElementById('close-history').addEventListener('click', () => dialog.close());
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      dialog.close();
+    }
+  });
+</script>
+</body>
+</html>

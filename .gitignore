@@ -1,0 +1,29 @@
+# Служебные файлы Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Виртуальные окружения
+.venv/
+venv/
+env/
+
+# База данных и журналы
+*.db
+*.sqlite3
+*.log
+data/
+
+# Настройки редакторов
+.idea/
+.vscode/
+*.swp
+
+# Артефакты тестов и покрытия
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Системные файлы
+.DS_Store
+Thumbs.db

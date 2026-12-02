@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CredFlow: проверка {{UID}}</title>
+<style>
+  :root {
+    color-scheme: light;
+    --ink: #1c2530;
+    --muted: #5b6b7c;
+    --line: #d7dee6;
+    --accent: #1f6feb;
+    --bg: #f6f8fa;
+    --card: #ffffff;
+    --ok: #157347;
+    --warn: #a15c00;
+    --bad: #b42318;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.5 "Segoe UI", Arial, sans-serif;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 28px 20px 56px; }
+  header h1 { margin: 0 0 4px; font-size: 22px; }
+  header .uid { color: var(--muted); font-size: 13px; }
+  header .uid code { background: #eaeef2; padding: 2px 6px; border-radius: 5px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px 18px;
+    margin: 18px 0 0;
+  }
+  section h2 { margin: 0 0 12px; font-size: 16px; }
+  dl { display: grid; grid-template-columns: 240px 1fr; gap: 6px 16px; margin: 0; }
+  dt { color: var(--muted); font-size: 13px; }
+  dd { margin: 0; }
+  .pdn { display: flex; gap: 28px; flex-wrap: wrap; align-items: baseline; }
+  .pdn .value { font-size: 30px; font-weight: 700; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    border: 1px solid currentColor;
+  }
+  .badge.low { color: var(--ok); }
+  .badge.medium { color: var(--warn); }
+  .badge.high { color: var(--bad); }
+  .decision {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin: 0 0 12px;
+    background: #fff;
+  }
+  .decision.is-selected { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+  .decision h3 { margin: 0 0 6px; font-size: 16px; }
+  .decision p { margin: 0 0 8px; }
+  .decision .reason { color: var(--muted); font-size: 13px; }
+  .decision .uid { color: var(--muted); font-size: 12px; }
+  .decision code { background: #eaeef2; padding: 1px 5px; border-radius: 4px; }
+  button {
+    padding: 9px 18px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    font: 600 14px/1 "Segoe UI", Arial, sans-serif;
+    cursor: pointer;
+  }
+  button:hover { background: #1559c0; }
+  .empty { color: var(--muted); }
+  .back { display: inline-block; margin-top: 22px; color: var(--accent); text-decoration: none; }
+  .selected-banner {
+    border: 1px solid #b7dfc4;
+    background: #f0f9f3;
+    color: var(--ok);
+    border-radius: 9px;
+    padding: 10px 16px;
+    margin: 18px 0 0;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Проверка клиента {{FULL_NAME}}</h1>
+    <p class="uid">uid проверки: <code>{{UID}}</code>, создана {{CREATED}}</p>
+  </header>
+
+  {{SELECTED_BANNER}}
+
+  <section>
+    <h2>Показатель долговой нагрузки</h2>
+    <div class="pdn">
+      <div class="value">{{PDN_PERCENT}} %</div>
+      <div><span class="badge {{PDN_BAND}}">{{PDN_BAND_TITLE}}</span></div>
+      <div class="empty">диапазон: {{PDN_RANGE}}</div>
+    </div>
+    <dl style="margin-top:14px">
+      <dt>Доход в месяц</dt><dd>{{SALARY}} руб.</dd>
+      <dt>Платёж по новой заявке (оценка)</dt><dd>{{NEW_PAYMENT}} руб.</dd>
+      <dt>Текущие платежи по кредитам</dt><dd>{{MONTHLY_PAYMENTS}} руб.</dd>
+      <dt>Всего платежей в месяц</dt><dd>{{TOTAL_PAYMENTS}} руб.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Данные заявки</h2>
+    <dl>
+      <dt>ФИО</dt><dd>{{FULL_NAME}}</dd>
+      <dt>ИНН</dt><dd>{{INN}}</dd>
+      <dt>Дата рождения</dt><dd>{{BIRTH_DATE}}</dd>
+      <dt>Запрашиваемая сумма</dt><dd>{{AMOUNT}} руб.</dd>
+      <dt>Срок</dt><dd>{{TERM}} мес.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Ответ ФНС и БКИ</h2>
+    <dl>
+      <dt>Статус клиента</dt><dd>{{STATUS}}</dd>
+      <dt>Кредитная история</dt><dd>{{CREDIT_HISTORY}}</dd>
+      <dt>Действующих договоров</dt><dd>{{ACTIVE_LOANS}}</dd>
+      <dt>Источник данных</dt><dd>{{SOURCE}}</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Подобранные решения</h2>
+    {{DECISIONS}}
+  </section>
+
+  <section>
+    <h2>Для бэкенда</h2>
+    <p>Решение передаётся в 1С по uid, а не по названию. Ответ по этой проверке
+       доступен как JSON:</p>
+    <p><code>GET /api/checks/{{UID}}</code></p>
+  </section>
+
+  <a class="back" href="/">Новая проверка</a>
+</div>
+</body>
+</html>
